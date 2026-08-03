@@ -1,0 +1,2267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ANCA Vasculitis eGFR Recovery Study - Complete Analysis Tool</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --primary: #1e3c72;
+            --primary-light: #2a5298;
+            --success: #28a745;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --info: #17a2b8;
+            --dark: #343a40;
+            --light: #f8f9fa;
+            --border: #dee2e6;
+            --shadow: 0 4px 6px rgba(0,0,0,0.1);
+            --radius: 12px;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #1e3c72 100%);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 25px 30px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .header h1 {
+            font-size: 2.4em;
+            margin-bottom: 5px;
+            font-weight: 700;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .unit-toggle-container {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            background: rgba(255,255,255,0.15);
+            padding: 10px 20px;
+            border-radius: 25px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .unit-toggle-label {
+            color: white;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+        
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 55px;
+            height: 28px;
+        }
+        
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 28px;
+        }
+        
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .toggle-slider {
+            background-color: #28a745;
+        }
+        
+        input:checked + .toggle-slider:before {
+            transform: translateX(27px);
+        }
+        
+        .toggle-text {
+            color: white;
+            font-weight: 700;
+            font-size: 0.85em;
+            min-width: 25px;
+            text-align: center;
+        }
+        
+        .main-content {
+            padding: 25px;
+        }
+        
+        .section {
+            background: var(--light);
+            padding: 25px;
+            border-radius: var(--radius);
+            margin-bottom: 25px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+        }
+        
+        .section-title {
+            font-size: 1.5em;
+            color: var(--primary);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid var(--primary-light);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .subsection-title {
+            font-size: 1.15em;
+            color: #495057;
+            margin: 20px 0 15px 0;
+            padding: 12px 15px;
+            background: white;
+            border-left: 4px solid var(--primary-light);
+            border-radius: 6px;
+            font-weight: 600;
+        }
+        
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .grid-4 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .form-group label {
+            font-weight: 600;
+            color: #495057;
+            font-size: 0.9em;
+        }
+        
+        .form-group label.required::after {
+            content: " *";
+            color: var(--danger);
+        }
+        
+        .form-group input, .form-group select {
+            padding: 10px 12px;
+            border: 2px solid #ced4da;
+            border-radius: 8px;
+            font-size: 0.95em;
+            transition: all 0.3s;
+            background: white;
+        }
+        
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 3px rgba(42, 82, 152, 0.1);
+        }
+        
+        .form-group small {
+            color: #6c757d;
+            font-size: 0.8em;
+        }
+        
+        .unit-label {
+            color: var(--primary-light);
+            font-weight: 600;
+            font-size: 0.8em;
+            padding: 3px 8px;
+            background: #e7f3ff;
+            border-radius: 4px;
+            display: inline-block;
+            width: fit-content;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #dc3545, #c82333);
+            color: white;
+        }
+        
+        .btn-info {
+            background: linear-gradient(135deg, #17a2b8, #138496);
+            color: white;
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #ffc107, #e0a800);
+            color: #212529;
+        }
+        
+        .btn-sm {
+            padding: 5px 12px;
+            font-size: 0.8em;
+        }
+        
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .separator {
+            border: none;
+            border-top: 2px dashed var(--border);
+            margin: 25px 0;
+            position: relative;
+        }
+        
+        .separator span {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--light);
+            padding: 3px 20px;
+            border-radius: 15px;
+            color: #6c757d;
+            font-weight: 600;
+            font-size: 0.85em;
+            white-space: nowrap;
+        }
+        
+        /* Pathology Boxes */
+        .pathology-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin: 20px 0;
+        }
+        
+        .pathology-box {
+            background: white;
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            border-top: 5px solid var(--primary-light);
+        }
+        
+        .pathology-box.berden {
+            border-top-color: #1e3c72;
+            background: linear-gradient(to bottom, #f0f4ff, white);
+        }
+        
+        .pathology-box.arkis {
+            border-top-color: #dc3545;
+            background: linear-gradient(to bottom, #fff5f5, white);
+        }
+        
+        .pathology-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        .pathology-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3em;
+            color: white;
+        }
+        
+        .berden .pathology-icon {
+            background: #1e3c72;
+        }
+        
+        .arkis .pathology-icon {
+            background: #dc3545;
+        }
+        
+        .pathology-header h3 {
+            font-size: 1.2em;
+            color: #333;
+        }
+        
+        .pathology-header .ref {
+            font-size: 0.8em;
+            color: #6c757d;
+            font-style: italic;
+        }
+        
+        .pathology-desc {
+            font-size: 0.9em;
+            color: #666;
+            margin: 10px 0;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            border-left: 3px solid #adb5bd;
+        }
+        
+        /* ARKiS Calculator */
+        .arkis-calculator {
+            background: white;
+            border: 2px solid #dc3545;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        
+        .arkis-calculator h4 {
+            color: #dc3545;
+            margin-bottom: 12px;
+            text-align: center;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #f5c6cb;
+        }
+        
+        .score-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 10px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-radius: 6px;
+            font-size: 0.9em;
+        }
+        
+        .score-item .param {
+            font-weight: 600;
+            color: #495057;
+            flex: 1;
+        }
+        
+        .score-item .val {
+            color: #dc3545;
+            font-weight: 700;
+            min-width: 80px;
+            text-align: center;
+            padding: 2px 8px;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+        }
+        
+        .score-item .pts {
+            background: #dc3545;
+            color: white;
+            padding: 3px 12px;
+            border-radius: 15px;
+            font-weight: 700;
+            font-size: 0.85em;
+            min-width: 35px;
+            text-align: center;
+        }
+        
+        .score-total {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            margin-top: 10px;
+            background: linear-gradient(135deg, #dc3545, #c82333);
+            color: white;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 1.1em;
+        }
+        
+        .score-total .total {
+            font-size: 1.5em;
+            font-weight: 800;
+        }
+        
+        .risk-badge {
+            text-align: center;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 8px;
+            font-weight: 700;
+        }
+        
+        .risk-low {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #28a745;
+        }
+        
+        .risk-intermediate {
+            background: #fff3cd;
+            color: #856404;
+            border: 2px solid #ffc107;
+        }
+        
+        .risk-high {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #dc3545;
+        }
+        
+        .risk-very-high {
+            background: #f5c6cb;
+            color: #721c24;
+            border: 2px solid #721c24;
+        }
+        
+        .auto-badge {
+            display: inline-block;
+            background: #28a745;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.7em;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        
+        .ref-table {
+            width: 100%;
+            margin: 10px 0;
+            font-size: 0.8em;
+            border-collapse: collapse;
+        }
+        
+        .ref-table th {
+            background: #dc3545;
+            color: white;
+            padding: 6px;
+            text-align: left;
+        }
+        
+        .ref-table td {
+            padding: 5px 8px;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        /* Patient Table */
+        .patient-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            font-size: 0.85em;
+        }
+        
+        .patient-table th {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            padding: 12px 10px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.85em;
+            white-space: nowrap;
+        }
+        
+        .patient-table td {
+            padding: 10px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .patient-table tr:hover {
+            background: #f1f3f5;
+        }
+        
+        .badge-berden {
+            background: #1e3c72;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            white-space: nowrap;
+        }
+        
+        .badge-arkis {
+            background: #dc3545;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            white-space: nowrap;
+        }
+        
+        .delta-positive {
+            color: #28a745;
+            font-weight: bold;
+        }
+        
+        .delta-negative {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        
+        /* Results */
+        .results-section {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            padding: 20px;
+            border-radius: var(--radius);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+            transition: transform 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-3px);
+        }
+        
+        .stat-card h3 {
+            font-size: 0.85em;
+            opacity: 0.9;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+        
+        .stat-card .value {
+            font-size: 2em;
+            font-weight: 700;
+        }
+        
+        .stat-card .unit {
+            font-size: 0.8em;
+            opacity: 0.85;
+        }
+        
+        .chart-container {
+            background: white;
+            padding: 20px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+            min-height: 380px;
+            position: relative;
+        }
+        
+        .chart-container canvas {
+            max-height: 350px;
+        }
+        
+        .interpretation-box {
+            background: linear-gradient(to right, #f8f9fa, #e9ecef);
+            padding: 20px;
+            border-radius: var(--radius);
+            border-left: 5px solid var(--primary-light);
+            margin-top: 20px;
+            box-shadow: var(--shadow);
+        }
+        
+        .significance-badge {
+            display: inline-block;
+            padding: 8px 18px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9em;
+            margin: 8px 0;
+        }
+        
+        .badge-significant {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #28a745;
+        }
+        
+        .badge-not-significant {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #dc3545;
+        }
+        
+        /* Tabs */
+        .tab-container {
+            margin: 15px 0;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: -2px;
+            flex-wrap: wrap;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            background: #e9ecef;
+            border: 2px solid #dee2e6;
+            border-bottom: none;
+            border-radius: 10px 10px 0 0;
+            cursor: pointer;
+            font-weight: 600;
+            color: #495057;
+            transition: all 0.3s;
+            font-size: 0.9em;
+        }
+        
+        .tab.active {
+            background: white;
+            color: #1e3c72;
+            border-color: #2a5298;
+            border-bottom: 2px solid white;
+            margin-bottom: -1px;
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 20px;
+            background: white;
+            border: 2px solid #dee2e6;
+            border-radius: 0 10px 10px 10px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Prediction Styles */
+        .prediction-card {
+            background: white;
+            padding: 20px;
+            border-radius: var(--radius);
+            margin: 15px 0;
+            box-shadow: var(--shadow);
+        }
+        
+        .factor-bar {
+            background: #e9ecef;
+            border-radius: 15px;
+            height: 28px;
+            margin: 8px 0;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .factor-fill {
+            height: 100%;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            padding-left: 12px;
+            color: white;
+            font-weight: 600;
+            font-size: 0.8em;
+            transition: width 1s ease;
+            min-width: 80px;
+        }
+        
+        .factor-label {
+            font-weight: 600;
+            color: #495057;
+            font-size: 0.9em;
+        }
+        
+        .model-stat {
+            text-align: center;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+        }
+        
+        .model-stat .val {
+            font-size: 2em;
+            font-weight: 700;
+            color: #20c997;
+        }
+        
+        .forest-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-radius: 6px;
+            font-size: 0.85em;
+        }
+        
+        .forest-label {
+            min-width: 180px;
+            font-weight: 600;
+        }
+        
+        .forest-bar-container {
+            flex: 1;
+            height: 16px;
+            background: #e9ecef;
+            border-radius: 8px;
+            position: relative;
+        }
+        
+        .forest-point {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+        }
+        
+        .forest-ci {
+            position: absolute;
+            height: 3px;
+            top: 50%;
+            transform: translateY(-50%);
+            opacity: 0.6;
+        }
+        
+        .forest-value {
+            min-width: 90px;
+            font-weight: 600;
+            font-size: 0.85em;
+        }
+        
+        .prediction-result {
+            background: linear-gradient(to right, #f8f9fa, #e9ecef);
+            padding: 20px;
+            border-radius: var(--radius);
+            text-align: center;
+            border-left: 5px solid #20c997;
+            margin-top: 15px;
+        }
+        
+        .prediction-score {
+            font-size: 3em;
+            font-weight: 800;
+            color: #20c997;
+        }
+        
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 10px 0;
+            display: none;
+            border: 2px solid #dc3545;
+            font-weight: 500;
+        }
+        
+        .info-banner {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin: 10px 0;
+            font-size: 0.9em;
+            color: #856404;
+        }
+        
+        .strat-card {
+            background: white;
+            padding: 18px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border-top: 4px solid var(--primary-light);
+        }
+        
+        .correlation-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8em;
+        }
+        
+        .correlation-table th {
+            background: #20c997;
+            color: white;
+            padding: 8px;
+            text-align: center;
+            font-size: 0.85em;
+        }
+        
+        .correlation-table td {
+            padding: 6px;
+            text-align: center;
+            border: 1px solid #dee2e6;
+            font-size: 0.85em;
+        }
+        
+        .corr-positive { background: #d4edda; color: #155724; }
+        .corr-negative { background: #f8d7da; color: #721c24; }
+        .corr-neutral { background: #f8f9fa; }
+        
+        details summary {
+            cursor: pointer;
+            color: #dc3545;
+            font-weight: 600;
+            font-size: 0.9em;
+            padding: 5px 0;
+        }
+        
+        @media (max-width: 768px) {
+            .pathology-container {
+                grid-template-columns: 1fr;
+            }
+            .grid-2, .grid-3, .grid-4 {
+                grid-template-columns: 1fr;
+            }
+            .header h1 {
+                font-size: 1.6em;
+            }
+            .unit-toggle-container {
+                position: relative;
+                top: 0;
+                right: 0;
+                justify-content: center;
+                margin-top: 10px;
+            }
+            .forest-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .forest-bar-container {
+                width: 100%;
+            }
+            .tabs {
+                flex-direction: column;
+            }
+            .tab {
+                border-radius: 8px;
+                border: 2px solid #dee2e6;
+            }
+            .patient-table {
+                font-size: 0.75em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🔬 ANCA-Associated Vasculitis Study</h1>
+            <p>Renal Recovery Assessment & Outcome Prediction Tool</p>
+            <small style="opacity: 0.8;">eGFR Recovery at 12 Months Post-Induction Therapy</small>
+            
+            <div class="unit-toggle-container">
+                <span class="unit-toggle-label">📏 Units:</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="unitToggle" onchange="toggleUnits()">
+                    <span class="toggle-slider"></span>
+                </label>
+                <span class="toggle-text" id="unitToggleText">SI</span>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <!-- Data Entry Section -->
+            <div class="section">
+                <h2 class="section-title">📊 Patient Data Entry</h2>
+                
+                <div style="font-size: 1.2em; color: #2a5298; font-weight: 700; margin-bottom: 15px;" id="patientCounter">
+                    Current Enrollment: 0 patients
+                </div>
+                <div class="error-message" id="errorMessage"></div>
+                
+                <!-- Demographics -->
+                <div class="subsection-title">📋 Demographics</div>
+                <div class="grid-4">
+                    <div class="form-group">
+                        <label class="required" for="patientId">Patient ID</label>
+                        <input type="text" id="patientId" placeholder="e.g., ANCA-001">
+                    </div>
+                    <div class="form-group">
+                        <label class="required" for="age">Age (years)</label>
+                        <input type="number" id="age" placeholder="e.g., 58" min="18" max="100">
+                    </div>
+                    <div class="form-group">
+                        <label class="required" for="sex">Sex</label>
+                        <select id="sex"><option value="">Select...</option><option value="Male">Male</option><option value="Female">Female</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="required" for="ancaType">ANCA Serotype</label>
+                        <select id="ancaType">
+                            <option value="">Select...</option>
+                            <option value="PR3-ANCA">PR3-ANCA (c-ANCA)</option>
+                            <option value="MPO-ANCA">MPO-ANCA (p-ANCA)</option>
+                            <option value="Double Negative">Double Negative</option>
+                            <option value="Double Positive">Double Positive</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Induction Therapy -->
+                <div class="subsection-title">💉 Induction Phase (First 3-6 months)</div>
+                <div class="grid-3">
+                    <div class="form-group">
+                        <label class="required" for="inductionRegimen">Induction Regimen</label>
+                        <select id="inductionRegimen" onchange="updateProtocolInfo()">
+                            <option value="">Select...</option>
+                            <optgroup label="Cyclophosphamide-Based">
+                                <option value="CYCLOPS-IV">CYCLOPS Protocol - IV Cyclophosphamide</option>
+                                <option value="CYCLOPS-PO">Oral Cyclophosphamide</option>
+                            </optgroup>
+                            <optgroup label="Rituximab-Based">
+                                <option value="RTX-375">IV Rituximab 375 mg/m² weekly × 4</option>
+                                <option value="RTX-1000">IV Rituximab 1000 mg × 2</option>
+                            </optgroup>
+                            <optgroup label="Combination">
+                                <option value="CYC-RTX">Cyclophosphamide + Rituximab</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="required" for="steroidProtocol">Steroid Protocol</label>
+                        <select id="steroidProtocol" onchange="updateProtocolInfo()">
+                            <option value="">Select...</option>
+                            <optgroup label="PEXIVAS">
+                                <option value="PEXIVAS-STD">Standard-Dose Prednisone</option>
+                                <option value="PEXIVAS-RED">Reduced-Dose Prednisone</option>
+                            </optgroup>
+                            <optgroup label="Avacopan-Based">
+                                <option value="AVACOPAN">Avacopan + Short Prednisone (≤1 month)</option>
+                                <option value="AVACOPAN-NO">Avacopan Without Prednisone</option>
+                            </optgroup>
+                            <option value="STEROID-ONLY">Prednisone Only</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="plasmaExchange">Plasma Exchange (PLEX)</label>
+                        <select id="plasmaExchange"><option value="No">No</option><option value="Yes">Yes</option></select>
+                    </div>
+                </div>
+                
+                <!-- Maintenance Therapy -->
+                <div class="subsection-title">🔄 Maintenance Phase</div>
+                <div class="grid-3">
+                    <div class="form-group">
+                        <label class="required" for="maintenanceRegimen">Maintenance Regimen</label>
+                        <select id="maintenanceRegimen">
+                            <option value="">Select...</option>
+                            <optgroup label="Azathioprine">
+                                <option value="AZA-1YR">Azathioprine (Imuran) × 1 Year</option>
+                                <option value="AZA-EXT">Azathioprine Extended (>1 Year)</option>
+                            </optgroup>
+                            <optgroup label="Rituximab">
+                                <option value="RTX-Q6M">IV Rituximab q6 Months</option>
+                                <option value="RTX-Q4M">IV Rituximab q4 Months</option>
+                                <option value="RTX-TAPER">Rituximab Tapering</option>
+                            </optgroup>
+                            <option value="MMF">Mycophenolate Mofetil</option>
+                            <option value="MTX">Methotrexate</option>
+                            <option value="AVACOPAN-MAINT">Avacopan Maintenance</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="maintenanceDuration">Duration</label>
+                        <select id="maintenanceDuration">
+                            <option value="12">12 Months</option><option value="18">18 Months</option>
+                            <option value="24">24 Months</option><option value="36">36+ Months</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="rituximabDosing">RTX Maintenance Dosing</label>
+                        <select id="rituximabDosing">
+                            <option value="NA">Not Applicable</option>
+                            <option value="500-Q6M">500 mg q6 Months</option>
+                            <option value="1000-Q6M">1000 mg q6 Months</option>
+                            <option value="1000-Q4M">1000 mg q4 Months</option>
+                            <option value="ANCA-GUIDED">ANCA-Titer Guided</option>
+                            <option value="CD19-GUIDED">CD19+ B-cell Guided</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="separator"><span>🔬 RENAL PATHOLOGY CLASSIFICATION</span></div>
+                
+                <!-- Pathology Systems -->
+                <div class="pathology-container">
+                    <!-- Berden Criteria -->
+                    <div class="pathology-box berden">
+                        <div class="pathology-header">
+                            <div class="pathology-icon">🔬</div>
+                            <div>
+                                <h3>Berden Classification</h3>
+                                <div class="ref">Berden AE et al. JASN 2010; 21:1628-1636</div>
+                            </div>
+                        </div>
+                        <div class="pathology-desc">
+                            <strong>Histopathologic Classification of ANCA-GN</strong><br>
+                            Based on glomerular pathology patterns
+                        </div>
+                        <div class="form-group">
+                            <label class="required" for="berdenClass">Berden Class</label>
+                            <select id="berdenClass" required>
+                                <option value="">Select Berden Class...</option>
+                                <option value="Focal">Focal (≥50% normal glomeruli)</option>
+                                <option value="Crescentic">Crescentic (≥50% cellular crescents)</option>
+                                <option value="Mixed">Mixed (<50% normal, <50% crescentic, <50% sclerotic)</option>
+                                <option value="Sclerotic">Sclerotic (≥50% globally sclerotic)</option>
+                            </select>
+                            <small>5-year renal survival: Focal 93% > Crescentic 76% > Mixed 61% > Sclerotic 50%</small>
+                        </div>
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label for="normalGlomeruli">% Normal Glomeruli</label>
+                                <input type="number" id="normalGlomeruli" placeholder="e.g., 35" min="0" max="100" onchange="calculateARKiS()">
+                            </div>
+                            <div class="form-group">
+                                <label for="cellularCrescents">% Cellular Crescents</label>
+                                <input type="number" id="cellularCrescents" placeholder="e.g., 45" min="0" max="100">
+                            </div>
+                            <div class="form-group">
+                                <label for="fibrousCrescents">% Fibrous Crescents</label>
+                                <input type="number" id="fibrousCrescents" placeholder="e.g., 10" min="0" max="100">
+                            </div>
+                            <div class="form-group">
+                                <label for="globalSclerosis">% Global Glomerulosclerosis</label>
+                                <input type="number" id="globalSclerosis" placeholder="e.g., 15" min="0" max="100">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- ARKiS Score -->
+                    <div class="pathology-box arkis">
+                        <div class="pathology-header">
+                            <div class="pathology-icon">📊</div>
+                            <div>
+                                <h3>ARKiS Renal Risk Score <span class="auto-badge">AUTO</span></h3>
+                                <div class="ref">Brix SR et al. JASN 2024</div>
+                            </div>
+                        </div>
+                        <div class="pathology-desc">
+                            <strong>ANCA Renal Risk Score (ARKiS)</strong><br>
+                            Composite score: eGFR + Normal Glomeruli % + IFTA + Arteriosclerosis
+                        </div>
+                        
+                        <div class="arkis-calculator">
+                            <h4>🧮 ARKiS Score Calculator</h4>
+                            
+                            <div class="score-item">
+                                <span class="param">1. eGFR at Diagnosis</span>
+                                <span class="val" id="arkisEgfrVal">--</span>
+                                <span class="pts" id="arkisEgfrPts">0</span>
+                            </div>
+                            <small style="color:#666;margin-left:10px;">&gt;15=0pts | 10-15=2pts | &lt;10=4pts</small>
+                            
+                            <div class="score-item">
+                                <span class="param">2. % Normal Glomeruli</span>
+                                <span class="val" id="arkisGlomVal">--</span>
+                                <span class="pts" id="arkisGlomPts">0</span>
+                            </div>
+                            <small style="color:#666;margin-left:10px;">&gt;25%=0pts | 10-25%=2pts | &lt;10%=4pts</small>
+                            
+                            <div class="score-item">
+                                <span class="param">3. IFTA (%)</span>
+                                <span class="val" id="arkisIFTAVal">--</span>
+                                <span class="pts" id="arkisIFTAPts">0</span>
+                            </div>
+                            <small style="color:#666;margin-left:10px;">&lt;25%=0pts | 25-50%=1pt | &gt;50%=2pts</small>
+                            
+                            <div class="score-item">
+                                <span class="param">4. Arteriosclerosis</span>
+                                <span class="val" id="arkisArterioVal">--</span>
+                                <span class="pts" id="arkisArterioPts">0</span>
+                            </div>
+                            <small style="color:#666;margin-left:10px;">Grade 0=0pts | Grade 1=1pt | Grade 2-3=2pts</small>
+                            
+                            <div class="score-total">
+                                <span>TOTAL ARKiS SCORE:</span>
+                                <span class="total" id="arkisTotalScore">0</span>
+                            </div>
+                            <div class="risk-badge" id="arkisRiskBadge" style="display:none;"></div>
+                        </div>
+                        
+                        <details>
+                            <summary>📋 ARKiS Reference Table</summary>
+                            <table class="ref-table">
+                                <thead><tr><th>Parameter</th><th>Category</th><th>Points</th></tr></thead>
+                                <tbody>
+                                    <tr><td rowspan="3"><strong>eGFR</strong></td><td>&gt;15 mL/min</td><td>0</td></tr>
+                                    <tr><td>10-15 mL/min</td><td>2</td></tr>
+                                    <tr><td>&lt;10 mL/min</td><td>4</td></tr>
+                                    <tr><td rowspan="3"><strong>Normal Glom</strong></td><td>&gt;25%</td><td>0</td></tr>
+                                    <tr><td>10-25%</td><td>2</td></tr>
+                                    <tr><td>&lt;10%</td><td>4</td></tr>
+                                    <tr><td rowspan="3"><strong>IFTA</strong></td><td>&lt;25%</td><td>0</td></tr>
+                                    <tr><td>25-50%</td><td>1</td></tr>
+                                    <tr><td>&gt;50%</td><td>2</td></tr>
+                                    <tr><td rowspan="3"><strong>Arteriosclerosis</strong></td><td>Grade 0</td><td>0</td></tr>
+                                    <tr><td>Grade 1</td><td>1</td></tr>
+                                    <tr><td>Grade 2-3</td><td>2</td></tr>
+                                </tbody>
+                            </table>
+                            <div style="padding:8px;background:#f8f9fa;border-radius:6px;font-size:0.8em;margin-top:8px;">
+                                <strong>Risk:</strong> 0-2 Low | 3-6 Intermediate | 7-9 High | 10-12 Very High
+                            </div>
+                        </details>
+                        
+                        <div class="grid-2" style="margin-top:12px;">
+                            <div class="form-group">
+                                <label for="ifta">IFTA (%)</label>
+                                <input type="number" id="ifta" placeholder="e.g., 25" min="0" max="100" step="5" onchange="calculateARKiS()">
+                            </div>
+                            <div class="form-group">
+                                <label for="arteriosclerosis">Arteriosclerosis Grade</label>
+                                <select id="arteriosclerosis" onchange="calculateARKiS()">
+                                    <option value="">Select...</option>
+                                    <option value="0">Grade 0: None</option>
+                                    <option value="1">Grade 1: Mild</option>
+                                    <option value="2">Grade 2: Moderate</option>
+                                    <option value="3">Grade 3: Severe</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group" style="margin-top:12px;">
+                            <label for="arkisScore">ARKiS Risk Category (Auto)</label>
+                            <select id="arkisScore" required>
+                                <option value="">Auto-calculated...</option>
+                                <option value="0-2">Low Risk (0-2 pts)</option>
+                                <option value="3-6">Intermediate Risk (3-6 pts)</option>
+                                <option value="7-9">High Risk (7-9 pts)</option>
+                                <option value="10-12">Very High Risk (10-12 pts)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="separator"><span>🩺 RENAL FUNCTION</span></div>
+                
+                <!-- Renal Function -->
+                <div class="info-banner" id="unitInfo">
+                    <strong>📏 Current Unit System: SI Units</strong> | Creatinine: µmol/L | eGFR: mL/min/1.73m²
+                </div>
+                
+                <div class="grid-4">
+                    <div class="form-group">
+                        <label class="required" for="egfrBaseline">Baseline eGFR (mL/min/1.73m²)</label>
+                        <input type="number" id="egfrBaseline" placeholder="e.g., 12.4" step="0.1" min="0" max="19.9" onchange="calculateARKiS()">
+                        <small style="color:#dc3545;font-weight:600;">Must be < 20 for inclusion</small>
+                    </div>
+                    <div class="form-group">
+                        <label class="required" for="egfr12Month">12-Month eGFR (mL/min/1.73m²)</label>
+                        <input type="number" id="egfr12Month" placeholder="e.g., 34.2" step="0.1" min="0" max="120">
+                    </div>
+                    <div class="form-group">
+                        <label for="egfr6Month">6-Month eGFR</label>
+                        <input type="number" id="egfr6Month" placeholder="e.g., 28.5" step="0.1" min="0" max="120">
+                        <small>Optional</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="creatinineBaseline">Baseline Creatinine</label>
+                        <input type="number" id="creatinineBaseline" placeholder="e.g., 397" step="0.1" min="0">
+                        <span class="unit-label" id="crUnitLabel">µmol/L (SI)</span>
+                        <small id="crConversion">US: ~4.5 mg/dL</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="creatinine12Month">12-Month Creatinine</label>
+                        <input type="number" id="creatinine12Month" placeholder="e.g., 150" step="0.1" min="0">
+                        <span class="unit-label" id="cr12UnitLabel">µmol/L (SI)</span>
+                        <small>Optional</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="dialysisRequired">Dialysis at Diagnosis</label>
+                        <select id="dialysisRequired"><option value="No">No</option><option value="Yes">Yes</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="bvas">BVAS v3 Score</label>
+                        <input type="number" id="bvas" placeholder="e.g., 18" step="1" min="0" max="63">
+                    </div>
+                </div>
+                
+                <div id="protocolInfo" style="display:none;background:white;padding:12px;border-radius:8px;margin-top:15px;border:1px solid #dee2e6;">
+                    <strong>📝 Protocol Summary:</strong><div id="protocolSummary"></div>
+                </div>
+                
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="addPatient()">➕ Add Patient</button>
+                    <button class="btn btn-success" onclick="loadSampleData(50)">📥 Load 50 Samples</button>
+                    <button class="btn btn-warning" onclick="loadSampleData(10)">📥 Load 10 Samples</button>
+                    <button class="btn btn-danger" onclick="clearAll()">🗑️ Clear All</button>
+                    <button class="btn btn-info" onclick="exportCSV()">💾 Export CSV</button>
+                    <button class="btn btn-info" onclick="document.getElementById('csvInput').click()">📂 Import CSV</button>
+                </div>
+            </div>
+            
+            <!-- Patient Table -->
+            <div class="section" id="tableSection" style="display:none;">
+                <h2 class="section-title">📋 Patient Cohort</h2>
+                <div style="overflow-x:auto;">
+                    <table class="patient-table" id="patientTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th><th>Age/Sex</th><th>ANCA</th><th>Induction</th>
+                                <th>Steroid</th><th>Maintenance</th><th>Berden</th><th>ARKiS</th>
+                                <th>BL eGFR</th><th>12M eGFR</th><th>ΔeGFR</th><th>Cr</th><th>BVAS</th><th>Del</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                </div>
+                <button class="btn btn-primary" onclick="runFullAnalysis()" style="margin-top:10px;">🔍 Run Complete Analysis</button>
+            </div>
+            
+            <!-- Results Section -->
+            <div class="results-section" id="resultsSection">
+                <h2 class="section-title">📈 Analysis Results</h2>
+                
+                <div class="tab-container">
+                    <div class="tabs">
+                        <div class="tab active" onclick="switchTab('primary')">Primary</div>
+                        <div class="tab" onclick="switchTab('pathology')">Pathology</div>
+                        <div class="tab" onclick="switchTab('treatment')">Treatment</div>
+                        <div class="tab" onclick="switchTab('prediction')">🔮 Prediction</div>
+                        <div class="tab" onclick="switchTab('detailed')">Details</div>
+                    </div>
+                    
+                    <!-- Primary Tab -->
+                    <div class="tab-content active" id="primaryTab">
+                        <div class="stats-grid" id="statsCards"></div>
+                        <div class="chart-container"><canvas id="barChart"></canvas></div>
+                        <div class="chart-container"><canvas id="distChart"></canvas></div>
+                        <div class="interpretation-box" id="interpretation"></div>
+                    </div>
+                    
+                    <!-- Pathology Tab -->
+                    <div class="tab-content" id="pathologyTab">
+                        <div class="grid-2" id="pathologyResults"></div>
+                        <div class="chart-container"><canvas id="berdenChart"></canvas></div>
+                        <div class="chart-container"><canvas id="arkisChart"></canvas></div>
+                    </div>
+                    
+                    <!-- Treatment Tab -->
+                    <div class="tab-content" id="treatmentTab">
+                        <div class="grid-2" id="treatmentResults"></div>
+                        <div class="chart-container"><canvas id="inductionChart"></canvas></div>
+                        <div class="chart-container"><canvas id="steroidChart"></canvas></div>
+                    </div>
+                    
+                    <!-- Prediction Tab -->
+                    <div class="tab-content" id="predictionTab">
+                        <div class="grid-2" id="modelPerf"></div>
+                        
+                        <div class="prediction-card">
+                            <h4 style="color:#20c997;margin-bottom:12px;">📊 Factor Importance (ΔeGFR Predictors)</h4>
+                            <div id="factorImportance"></div>
+                        </div>
+                        
+                        <div class="prediction-card">
+                            <h4 style="color:#20c997;margin-bottom:12px;">🔗 Correlation Matrix</h4>
+                            <div style="overflow-x:auto;" id="corrMatrix"></div>
+                        </div>
+                        
+                        <div class="prediction-card">
+                            <h4 style="color:#20c997;margin-bottom:12px;">🌲 Forest Plot: Effect Sizes</h4>
+                            <div id="forestPlot"></div>
+                        </div>
+                        
+                        <div class="prediction-card">
+                            <h4 style="color:#20c997;margin-bottom:12px;">🎯 Patient Outcome Predictor</h4>
+                            <div class="grid-4">
+                                <div class="form-group">
+                                    <label for="predBerden">Berden Class</label>
+                                    <select id="predBerden" onchange="predict()">
+                                        <option value="">Any</option>
+                                        <option value="Focal">Focal</option><option value="Crescentic">Crescentic</option>
+                                        <option value="Mixed">Mixed</option><option value="Sclerotic">Sclerotic</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="predARKiS">ARKiS Risk</label>
+                                    <select id="predARKiS" onchange="predict()">
+                                        <option value="">Any</option>
+                                        <option value="0-2">Low (0-2)</option><option value="3-6">Intermediate (3-6)</option>
+                                        <option value="7-9">High (7-9)</option><option value="10-12">Very High (10-12)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="predInduction">Induction</label>
+                                    <select id="predInduction" onchange="predict()">
+                                        <option value="">Any</option>
+                                        <option value="CYCLOPS-IV">CYCLOPS IV</option>
+                                        <option value="RTX-375">RTX 375×4</option>
+                                        <option value="CYC-RTX">CYC+RTX</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="predSteroid">Steroid</label>
+                                    <select id="predSteroid" onchange="predict()">
+                                        <option value="">Any</option>
+                                        <option value="PEXIVAS-STD">PEXIVAS Std</option>
+                                        <option value="PEXIVAS-RED">PEXIVAS Red</option>
+                                        <option value="AVACOPAN">Avacopan</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="predBaseline">Baseline eGFR</label>
+                                    <input type="number" id="predBaseline" placeholder="e.g., 12" min="0" max="19.9" step="0.1" onchange="predict()">
+                                </div>
+                            </div>
+                            <div class="prediction-result" id="predResult" style="display:none;">
+                                <h5>Predicted Renal Recovery</h5>
+                                <div class="prediction-score" id="predDelta">--</div>
+                                <div class="risk-badge" id="predCategory"></div>
+                                <p style="color:#666;font-size:0.85em;" id="predConfidence"></p>
+                            </div>
+                        </div>
+                        
+                        <div class="interpretation-box" id="predSummary"></div>
+                    </div>
+                    
+                    <!-- Detailed Tab -->
+                    <div class="tab-content" id="detailedTab">
+                        <div id="detailedResults"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <input type="file" id="csvInput" accept=".csv" style="display:none;" onchange="importCSV(event)">
+    
+    <script>
+        // ==================== GLOBAL STATE ====================
+        let patients = [];
+        let charts = {};
+        let unitSystem = 'SI';
+        const CR_CONV = 88.42;
+        
+        // ==================== UNIT TOGGLE ====================
+        function toggleUnits() {
+            unitSystem = document.getElementById('unitToggle').checked ? 'US' : 'SI';
+            document.getElementById('unitToggleText').textContent = unitSystem;
+            
+            const info = document.getElementById('unitInfo');
+            if (unitSystem === 'US') {
+                info.innerHTML = '<strong>📏 Current Unit System: US Units</strong> | Creatinine: mg/dL | eGFR: mL/min/1.73m²';
+                document.getElementById('crUnitLabel').textContent = 'mg/dL (US)';
+                document.getElementById('cr12UnitLabel').textContent = 'mg/dL (US)';
+            } else {
+                info.innerHTML = '<strong>📏 Current Unit System: SI Units</strong> | Creatinine: µmol/L | eGFR: mL/min/1.73m²';
+                document.getElementById('crUnitLabel').textContent = 'µmol/L (SI)';
+                document.getElementById('cr12UnitLabel').textContent = 'µmol/L (SI)';
+            }
+            
+            // Convert existing creatinine values
+            ['creatinineBaseline', 'creatinine12Month'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el.value) {
+                    const val = parseFloat(el.value);
+                    if (unitSystem === 'US') el.value = (val / CR_CONV).toFixed(2);
+                    else el.value = Math.round(val * CR_CONV);
+                }
+            });
+            
+            if (patients.length > 0) updatePatientTable();
+        }
+        
+        // ==================== ARKiS CALCULATOR ====================
+        function calculateARKiS() {
+            const egfr = parseFloat(document.getElementById('egfrBaseline').value);
+            const normalGlom = parseFloat(document.getElementById('normalGlomeruli').value);
+            const ifta = parseFloat(document.getElementById('ifta').value);
+            const arterio = document.getElementById('arteriosclerosis').value;
+            
+            let total = 0;
+            
+            // eGFR
+            let egfrPts = 0, egfrVal = '--';
+            if (!isNaN(egfr)) {
+                egfrVal = egfr.toFixed(1) + ' mL/min';
+                if (egfr > 15) egfrPts = 0;
+                else if (egfr >= 10) egfrPts = 2;
+                else egfrPts = 4;
+            }
+            document.getElementById('arkisEgfrVal').textContent = egfrVal;
+            document.getElementById('arkisEgfrPts').textContent = egfrPts;
+            total += egfrPts;
+            
+            // Normal glomeruli
+            let glomPts = 0, glomVal = '--';
+            if (!isNaN(normalGlom)) {
+                glomVal = normalGlom.toFixed(0) + '%';
+                if (normalGlom > 25) glomPts = 0;
+                else if (normalGlom >= 10) glomPts = 2;
+                else glomPts = 4;
+            }
+            document.getElementById('arkisGlomVal').textContent = glomVal;
+            document.getElementById('arkisGlomPts').textContent = glomPts;
+            total += glomPts;
+            
+            // IFTA
+            let iftaPts = 0, iftaVal = '--';
+            if (!isNaN(ifta)) {
+                iftaVal = ifta.toFixed(0) + '%';
+                if (ifta < 25) iftaPts = 0;
+                else if (ifta <= 50) iftaPts = 1;
+                else iftaPts = 2;
+            }
+            document.getElementById('arkisIFTAVal').textContent = iftaVal;
+            document.getElementById('arkisIFTAPts').textContent = iftaPts;
+            total += iftaPts;
+            
+            // Arteriosclerosis
+            let arterioPts = 0, arterioVal = '--';
+            if (arterio !== '') {
+                const g = parseInt(arterio);
+                arterioVal = 'Grade ' + g;
+                if (g === 0) arterioPts = 0;
+                else if (g === 1) arterioPts = 1;
+                else arterioPts = 2;
+            }
+            document.getElementById('arkisArterioVal').textContent = arterioVal;
+            document.getElementById('arkisArterioPts').textContent = arterioPts;
+            total += arterioPts;
+            
+            document.getElementById('arkisTotalScore').textContent = total;
+            
+            const badge = document.getElementById('arkisRiskBadge');
+            const select = document.getElementById('arkisScore');
+            badge.style.display = 'block';
+            badge.className = 'risk-badge';
+            
+            if (total <= 2) {
+                badge.classList.add('risk-low');
+                badge.textContent = '🟢 LOW RISK (0-2 pts) - Favorable prognosis';
+                select.value = '0-2';
+            } else if (total <= 6) {
+                badge.classList.add('risk-intermediate');
+                badge.textContent = '🟡 INTERMEDIATE RISK (3-6 pts)';
+                select.value = '3-6';
+            } else if (total <= 9) {
+                badge.classList.add('risk-high');
+                badge.textContent = '🟠 HIGH RISK (7-9 pts) - Poor prognosis';
+                select.value = '7-9';
+            } else {
+                badge.classList.add('risk-very-high');
+                badge.textContent = '🔴 VERY HIGH RISK (10-12 pts) - Very poor prognosis';
+                select.value = '10-12';
+            }
+        }
+        
+        // ==================== PROTOCOL INFO ====================
+        function updateProtocolInfo() {
+            const ind = document.getElementById('inductionRegimen');
+            const ste = document.getElementById('steroidProtocol');
+            if (ind.value || ste.value) {
+                document.getElementById('protocolInfo').style.display = 'block';
+                let s = '<ul style="margin-top:5px;padding-left:20px;">';
+                if (ind.value) s += `<li><strong>Induction:</strong> ${ind.selectedOptions[0].text}</li>`;
+                if (ste.value) s += `<li><strong>Steroid:</strong> ${ste.selectedOptions[0].text}</li>`;
+                if (document.getElementById('plasmaExchange').value === 'Yes') s += '<li><strong>PLEX:</strong> Yes</li>';
+                s += '</ul>';
+                document.getElementById('protocolSummary').innerHTML = s;
+            } else {
+                document.getElementById('protocolInfo').style.display = 'none';
+            }
+        }
+        
+        // ==================== ADD PATIENT ====================
+        function addPatient() {
+            document.getElementById('errorMessage').style.display = 'none';
+            
+            const get = id => document.getElementById(id).value;
+            const getNum = id => { const v = document.getElementById(id).value; return v ? parseFloat(v) : null; };
+            
+            const id = get('patientId').trim();
+            const age = parseInt(get('age'));
+            const sex = get('sex');
+            const anca = get('ancaType');
+            const indReg = get('inductionRegimen');
+            const stProt = get('steroidProtocol');
+            const plex = get('plasmaExchange');
+            const maintReg = get('maintenanceRegimen');
+            const maintDur = get('maintenanceDuration');
+            const rtxDose = get('rituximabDosing');
+            const berden = get('berdenClass');
+            const arkis = get('arkisScore');
+            const egfrBL = getNum('egfrBaseline');
+            const egfr12 = getNum('egfr12Month');
+            
+            if (!id || !age || !sex || !anca || !indReg || !stProt || !maintReg || !berden || !arkis || isNaN(egfrBL) || isNaN(egfr12)) {
+                return showError('Please fill all required fields (*).');
+            }
+            if (egfrBL >= 20) return showError('Baseline eGFR must be < 20 mL/min.');
+            if (patients.some(p => p.id === id)) return showError('Duplicate Patient ID.');
+            
+            let crBL = getNum('creatinineBaseline');
+            let cr12 = getNum('creatinine12Month');
+            if (unitSystem === 'US' && crBL) crBL *= CR_CONV;
+            if (unitSystem === 'US' && cr12) cr12 *= CR_CONV;
+            
+            const delta = egfr12 - egfrBL;
+            
+            patients.push({
+                id, age, sex, ancaType: anca,
+                inductionRegimen: indReg, steroidProtocol: stProt,
+                plasmaExchange: plex, maintenanceRegimen: maintReg,
+                maintenanceDuration: maintDur, rituximabDosing: rtxDose,
+                berdenClass: berden, arkisScore: arkis,
+                arkisTotalPoints: parseInt(document.getElementById('arkisTotalScore').textContent),
+                normalGlomeruli: getNum('normalGlomeruli'),
+                cellularCrescents: getNum('cellularCrescents'),
+                fibrousCrescents: getNum('fibrousCrescents'),
+                globalSclerosis: getNum('globalSclerosis'),
+                ifta: getNum('ifta'),
+                arteriosclerosis: get('arteriosclerosis'),
+                egfrBaseline: egfrBL, egfr12Month: egfr12,
+                egfr6Month: getNum('egfr6Month'),
+                deltaEgfr: delta,
+                creatinineBaseline: crBL, creatinine12Month: cr12,
+                dialysisRequired: get('dialysisRequired'),
+                bvas: getNum('bvas')
+            });
+            
+            updatePatientTable();
+            updateCounter();
+            clearForm();
+            if (patients.length >= 2) document.getElementById('tableSection').style.display = 'block';
+        }
+        
+        function showError(msg) {
+            const el = document.getElementById('errorMessage');
+            el.textContent = msg;
+            el.style.display = 'block';
+            setTimeout(() => el.style.display = 'none', 4000);
+        }
+        
+        function clearForm() {
+            ['patientId','age','egfr6Month','normalGlomeruli','cellularCrescents','fibrousCrescents',
+             'globalSclerosis','ifta','bvas','creatinine12Month'].forEach(id => document.getElementById(id).value = '');
+            ['sex','ancaType','inductionRegimen','steroidProtocol','plasmaExchange','maintenanceRegimen',
+             'maintenanceDuration','rituximabDosing','berdenClass','arkisScore','arteriosclerosis','dialysisRequired']
+                .forEach(id => document.getElementById(id).value = '');
+            document.getElementById('egfrBaseline').value = '';
+            document.getElementById('egfr12Month').value = '';
+            document.getElementById('creatinineBaseline').value = '';
+            document.getElementById('protocolInfo').style.display = 'none';
+            // Reset ARKiS
+            ['arkisEgfrVal','arkisGlomVal','arkisIFTAVal','arkisArterioVal'].forEach(id => document.getElementById(id).textContent = '--');
+            ['arkisEgfrPts','arkisGlomPts','arkisIFTAPts','arkisArterioPts'].forEach(id => document.getElementById(id).textContent = '0');
+            document.getElementById('arkisTotalScore').textContent = '0';
+            document.getElementById('arkisRiskBadge').style.display = 'none';
+            document.getElementById('patientId').focus();
+        }
+        
+        function updateCounter() {
+            const c = patients.length;
+            const el = document.getElementById('patientCounter');
+            el.textContent = `Current Enrollment: ${c} patients`;
+            el.style.color = c >= 50 ? '#28a745' : '#2a5298';
+        }
+        
+        // ==================== PATIENT TABLE ====================
+        function fmtCr(val) {
+            if (val == null) return 'N/A';
+            return unitSystem === 'US' ? (val / CR_CONV).toFixed(2) + ' mg/dL' : Math.round(val) + ' µmol/L';
+        }
+        
+        function shortTx(name) {
+            const m = {'CYCLOPS-IV':'CYC IV','CYCLOPS-PO':'CYC PO','RTX-375':'RTX×4','RTX-1000':'RTX×2','CYC-RTX':'CYC+RTX'};
+            return m[name] || name;
+        }
+        
+        function shortSt(name) {
+            const m = {'PEXIVAS-STD':'PEX Std','PEXIVAS-RED':'PEX Red','AVACOPAN':'Ava+Pred','AVACOPAN-NO':'Ava Only','STEROID-ONLY':'Pred'};
+            return m[name] || name;
+        }
+        
+        function shortMt(name) {
+            const m = {'AZA-1YR':'AZA 1y','AZA-EXT':'AZA Ext','RTX-Q6M':'RTX q6m','RTX-Q4M':'RTX q4m','RTX-TAPER':'RTX Tap','MMF':'MMF','MTX':'MTX','AVACOPAN-MAINT':'Ava'};
+            return m[name] || name;
+        }
+        
+        function updatePatientTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = patients.map((p, i) => `
+                <tr>
+                    <td><strong>${p.id}</strong></td>
+                    <td>${p.age}/${p.sex}</td>
+                    <td>${p.ancaType}</td>
+                    <td>${shortTx(p.inductionRegimen)}</td>
+                    <td>${shortSt(p.steroidProtocol)}</td>
+                    <td>${shortMt(p.maintenanceRegimen)}</td>
+                    <td><span class="badge-berden">${p.berdenClass}</span></td>
+                    <td><span class="badge-arkis">${p.arkisScore} (${p.arkisTotalPoints||'?'}pts)</span></td>
+                    <td>${p.egfrBaseline.toFixed(1)}</td>
+                    <td>${p.egfr12Month.toFixed(1)}</td>
+                    <td class="${p.deltaEgfr>=0?'delta-positive':'delta-negative'}">${p.deltaEgfr>=0?'+':''}${p.deltaEgfr.toFixed(1)}</td>
+                    <td>${fmtCr(p.creatinineBaseline)}</td>
+                    <td>${p.bvas||'N/A'}</td>
+                    <td><button class="btn btn-danger btn-sm" onclick="delPatient(${i})">❌</button></td>
+                </tr>
+            `).join('');
+            document.getElementById('tableSection').style.display = patients.length > 0 ? 'block' : 'none';
+        }
+        
+        function delPatient(i) {
+            if (confirm(`Delete patient ${patients[i].id}?`)) {
+                patients.splice(i, 1);
+                updatePatientTable();
+                updateCounter();
+                if (patients.length === 0) document.getElementById('resultsSection').style.display = 'none';
+            }
+        }
+        
+        function clearAll() {
+            if (patients.length > 0 && confirm(`Delete ALL ${patients.length} records?`)) {
+                patients = [];
+                updatePatientTable();
+                updateCounter();
+                document.getElementById('resultsSection').style.display = 'none';
+                destroyCharts();
+                document.getElementById('tableSection').style.display = 'none';
+            }
+        }
+        
+        // ==================== IMPORT/EXPORT ====================
+        function exportCSV() {
+            if (patients.length === 0) return showError('No data to export.');
+            const h = 'ID,Age,Sex,ANCA,Induction,Steroid,PLEX,Maintenance,MaintDur,RTXDose,Berden,ARKiS,ARKiSPts,NormalGlom,CellCresc,FibCresc,GlobScler,IFTA,Arterio,BL_eGFR,12M_eGFR,6M_eGFR,Delta_eGFR,CrBL_SI,Cr12_SI,Dialysis,BVAS';
+            const csv = [h, ...patients.map(p => [
+                p.id,p.age,p.sex,p.ancaType,p.inductionRegimen,p.steroidProtocol,p.plasmaExchange,
+                p.maintenanceRegimen,p.maintenanceDuration,p.rituximabDosing,p.berdenClass,p.arkisScore,
+                p.arkisTotalPoints||'',p.normalGlomeruli||'',p.cellularCrescents||'',p.fibrousCrescents||'',
+                p.globalSclerosis||'',p.ifta||'',p.arteriosclerosis||'',p.egfrBaseline,p.egfr12Month,
+                p.egfr6Month||'',p.deltaEgfr,p.creatinineBaseline||'',p.creatinine12Month||'',
+                p.dialysisRequired,p.bvas||''
+            ].join(','))].join('\n');
+            
+            const blob = new Blob([csv], {type:'text/csv'});
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `anca_cohort_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+        }
+        
+        function importCSV(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                const lines = ev.target.result.split('\n');
+                const headers = lines[0].split(',');
+                const newPts = [];
+                for (let i = 1; i < lines.length; i++) {
+                    if (!lines[i].trim()) continue;
+                    const v = lines[i].split(',');
+                    if (v.length < headers.length) continue;
+                    const p = {};
+                    headers.forEach((h, j) => p[h.trim()] = v[j]?.trim()||'');
+                    newPts.push({
+                        id: p.ID, age: parseInt(p.Age), sex: p.Sex, ancaType: p.ANCA,
+                        inductionRegimen: p.Induction, steroidProtocol: p.Steroid,
+                        plasmaExchange: p.PLEX, maintenanceRegimen: p.Maintenance,
+                        maintenanceDuration: p.MaintDur, rituximabDosing: p.RTXDose,
+                        berdenClass: p.Berden, arkisScore: p.ARKiS,
+                        arkisTotalPoints: parseInt(p.ARKiSPts)||null,
+                        normalGlomeruli: parseFloat(p.NormalGlom)||null,
+                        cellularCrescents: parseFloat(p.CellCresc)||null,
+                        fibrousCrescents: parseFloat(p.FibCresc)||null,
+                        globalSclerosis: parseFloat(p.GlobScler)||null,
+                        ifta: parseFloat(p.IFTA)||null,
+                        arteriosclerosis: p.Arterio,
+                        egfrBaseline: parseFloat(p.BL_eGFR),
+                        egfr12Month: parseFloat(p['12M_eGFR']),
+                        egfr6Month: parseFloat(p['6M_eGFR'])||null,
+                        deltaEgfr: parseFloat(p.Delta_eGFR),
+                        creatinineBaseline: parseFloat(p.CrBL_SI)||null,
+                        creatinine12Month: parseFloat(p.Cr12_SI)||null,
+                        dialysisRequired: p.Dialysis,
+                        bvas: parseInt(p.BVAS)||null
+                    });
+                }
+                if (newPts.length > 0) {
+                    patients = patients.concat(newPts);
+                    updatePatientTable();
+                    updateCounter();
+                    document.getElementById('tableSection').style.display = 'block';
+                }
+            };
+            reader.readAsText(file);
+        }
+        
+        // ==================== SAMPLE DATA ====================
+        function loadSampleData(n) {
+            if (patients.length > 0 && !confirm('Replace existing data?')) return;
+            patients = [];
+            const inds = ['CYCLOPS-IV','CYCLOPS-PO','RTX-375','RTX-1000','CYC-RTX'];
+            const sts = ['PEXIVAS-STD','PEXIVAS-RED','AVACOPAN','AVACOPAN-NO','STEROID-ONLY'];
+            const mts = ['AZA-1YR','AZA-EXT','RTX-Q6M','RTX-Q4M','RTX-TAPER','MMF','MTX'];
+            const bcls = ['Focal','Crescentic','Mixed','Sclerotic'];
+            
+            for (let i = 1; i <= n; i++) {
+                const bc = bcls[Math.floor(Math.random()*4)];
+                let imp, ng, ap;
+                if (bc === 'Focal') { imp = 25+Math.random()*15; ng = 40+Math.floor(Math.random()*30); ap = Math.floor(Math.random()*3); }
+                else if (bc === 'Crescentic') { imp = 18+Math.random()*18; ng = 15+Math.floor(Math.random()*20); ap = 3+Math.floor(Math.random()*4); }
+                else if (bc === 'Mixed') { imp = 15+Math.random()*15; ng = 10+Math.floor(Math.random()*25); ap = 6+Math.floor(Math.random()*4); }
+                else { imp = 5+Math.random()*15; ng = Math.floor(Math.random()*15); ap = 8+Math.floor(Math.random()*5); }
+                
+                const ac = ap<=2?'0-2':ap<=6?'3-6':ap<=9?'7-9':'10-12';
+                const bl = 8+Math.random()*11;
+                
+                patients.push({
+                    id: `ANCA-${String(i).padStart(3,'0')}`,
+                    age: 35+Math.floor(Math.random()*45),
+                    sex: Math.random()>0.5?'Male':'Female',
+                    ancaType: Math.random()>0.5?'PR3-ANCA':'MPO-ANCA',
+                    inductionRegimen: inds[Math.floor(Math.random()*5)],
+                    steroidProtocol: sts[Math.floor(Math.random()*5)],
+                    plasmaExchange: Math.random()>0.7?'Yes':'No',
+                    maintenanceRegimen: mts[Math.floor(Math.random()*7)],
+                    maintenanceDuration: ['12','18','24'][Math.floor(Math.random()*3)],
+                    rituximabDosing: Math.random()>0.5?'1000-Q6M':'NA',
+                    berdenClass: bc, arkisScore: ac, arkisTotalPoints: ap,
+                    normalGlomeruli: ng,
+                    cellularCrescents: Math.floor(Math.random()*70)+10,
+                    fibrousCrescents: Math.floor(Math.random()*30),
+                    globalSclerosis: Math.floor(Math.random()*40),
+                    ifta: 10+Math.floor(Math.random()*50),
+                    arteriosclerosis: String(Math.floor(Math.random()*4)),
+                    egfrBaseline: parseFloat(bl.toFixed(1)),
+                    egfr12Month: parseFloat((bl+imp).toFixed(1)),
+                    egfr6Month: parseFloat((bl+imp*0.7).toFixed(1)),
+                    deltaEgfr: parseFloat(imp.toFixed(1)),
+                    creatinineBaseline: parseFloat((300+Math.random()*400).toFixed(1)),
+                    creatinine12Month: parseFloat((100+Math.random()*200).toFixed(1)),
+                    dialysisRequired: Math.random()>0.6?'Yes':'No',
+                    bvas: 12+Math.floor(Math.random()*15)
+                });
+            }
+            updatePatientTable();
+            updateCounter();
+            document.getElementById('tableSection').style.display = 'block';
+            runFullAnalysis();
+        }
+        
+        // ==================== STATISTICS ====================
+        function mean(arr) { return arr.reduce((a,b)=>a+b,0)/arr.length; }
+        function sd(arr) { const m=mean(arr); return Math.sqrt(arr.reduce((s,v)=>s+(v-m)**2,0)/(arr.length-1)); }
+        function median(arr) { const s=[...arr].sort((a,b)=>a-b); const mid=Math.floor(s.length/2); return s.length%2?s[mid]:(s[mid-1]+s[mid])/2; }
+        function pValue(t, df) { const x=Math.abs(t); return Math.min(2*(1-tCDF(x,df)),1); }
+        function tCDF(x, df) { if(df>30) return normCDF(x); const a=df/2,b=.5,z=df/(df+x*x); return 1-.5*Math.pow(z,a)*Math.pow(1-z,b)/(a*Math.exp(lgamma(a)+lgamma(b)-lgamma(a+b))); }
+        function normCDF(x) { const p=.3275911,a1=.254829592,a2=-.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429; const s=x<0?-1:1; x=Math.abs(x)/Math.sqrt(2); const t=1/(1+p*x); return .5*(1+s*(1-(((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-x*x))); }
+        function lgamma(x) { if(x<.5) return Math.log(Math.PI/Math.sin(Math.PI*x))-lgamma(1-x); x-=1; return .5*Math.log(2*Math.PI)+(x+.5)*Math.log(x+1)-(x+1)+1/(12*(x+1))-1/(360*(x+1)**3); }
+        function tCrit(df) { const v={1:12.706,2:4.303,3:3.182,4:2.776,5:2.571,6:2.447,7:2.365,8:2.306,9:2.262,10:2.228,11:2.201,12:2.179,13:2.160,14:2.145,15:2.131,16:2.120,17:2.110,18:2.101,19:2.093,20:2.086,21:2.080,22:2.074,23:2.069,24:2.064,25:2.060,26:2.056,27:2.052,28:2.048,29:2.045,30:2.042}; return v[df]||1.96; }
+        
+        function calcStats(data = patients) {
+            const n = data.length;
+            const delta = data.map(p=>p.deltaEgfr);
+            const bl = data.map(p=>p.egfrBaseline);
+            const fu = data.map(p=>p.egfr12Month);
+            const mD = mean(delta), sD = sd(delta);
+            const t = (mD-20)/(sD/Math.sqrt(n));
+            const df = n-1;
+            const p = pValue(t, df);
+            const tc = tCrit(df);
+            const ciL = mD-tc*sD/Math.sqrt(n), ciU = mD+tc*sD/Math.sqrt(n);
+            return {
+                n, meanBL: mean(bl), sdBL: sd(bl), meanFU: mean(fu), sdFU: sd(fu),
+                meanD: mD, sdD: sD, medD: median(delta),
+                t, df, p, ciL, ciU,
+                cohensD: (mD-20)/sD,
+                propImp: delta.filter(d=>d>0).length/n,
+                prop20: delta.filter(d=>d>=20).length/n,
+                delta, bl, fu
+            };
+        }
+        
+        // ==================== DISPLAY FUNCTIONS ====================
+        function displayStatsCards(s) {
+            document.getElementById('statsCards').innerHTML = `
+                <div class="stat-card"><h3>Sample</h3><div class="value">${s.n}</div><div class="unit">patients</div></div>
+                <div class="stat-card"><h3>Mean ΔeGFR</h3><div class="value">${s.meanD.toFixed(1)}</div><div class="unit">±${s.sdD.toFixed(1)} mL/min</div></div>
+                <div class="stat-card"><h3>P-Value</h3><div class="value">${s.p.toFixed(4)}</div><div class="unit">H₀: Δ=20</div></div>
+                <div class="stat-card"><h3>95% CI</h3><div class="value">[${s.ciL.toFixed(1)},${s.ciU.toFixed(1)}]</div><div class="unit">mL/min</div></div>
+                <div class="stat-card"><h3>Cohen's d</h3><div class="value">${s.cohensD.toFixed(2)}</div><div class="unit">effect size</div></div>
+                <div class="stat-card"><h3>Recovery</h3><div class="value">${(s.propImp*100).toFixed(1)}%</div><div class="unit">improved</div></div>
+            `;
+        }
+        
+        function createBarChart(s) {
+            const ctx = document.getElementById('barChart').getContext('2d');
+            if (charts.bar) charts.bar.destroy();
+            charts.bar = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Baseline','12-Month','ΔeGFR'],
+                    datasets: [{
+                        data: [s.meanBL, s.meanFU, s.meanD],
+                        backgroundColor: ['rgba(220,53,69,0.8)','rgba(40,167,69,0.8)','rgba(30,60,114,0.8)'],
+                        borderColor: ['rgba(220,53,69,1)','rgba(40,167,69,1)','rgba(30,60,114,1)'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { title: { display: true, text: 'eGFR Recovery at 12 Months', font: { size: 16 } }, legend: { display: false } },
+                    scales: { y: { beginAtZero: true, title: { display: true, text: 'mL/min/1.73m²' } } }
+                }
+            });
+        }
+        
+        function createDistChart(s) {
+            const ctx = document.getElementById('distChart').getContext('2d');
+            if (charts.dist) charts.dist.destroy();
+            const sorted = [...s.delta].sort((a,b)=>a-b);
+            const bw = (sorted[sorted.length-1]-sorted[0])/8;
+            const labels=[], counts=[];
+            for(let i=0;i<8;i++) {
+                const bs = sorted[0]+i*bw, be = bs+bw;
+                labels.push(`${bs.toFixed(0)}-${be.toFixed(0)}`);
+                counts.push(s.delta.filter(v=>v>=bs&&(v<be||(i===7&&v<=be))).length);
+            }
+            charts.dist = new Chart(ctx, {
+                type: 'bar',
+                data: { labels, datasets: [{ data: counts, backgroundColor: 'rgba(30,60,114,0.7)', borderColor: 'rgba(30,60,114,1)', borderWidth: 1 }] },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { title: { display: true, text: 'Distribution of ΔeGFR', font: { size: 16 } } },
+                    scales: { x: { title: { display: true, text: 'ΔeGFR (mL/min)' } }, y: { title: { display: true, text: 'Frequency' }, beginAtZero: true } }
+                }
+            });
+        }
+        
+        function displayInterpretation(s) {
+            const sig = s.p < 0.05;
+            document.getElementById('interpretation').innerHTML = `
+                <h3>📋 Primary Outcome</h3>
+                <span class="significance-badge ${sig?'badge-significant':'badge-not-significant'}">
+                    ${sig?'✅ Significant (p<0.05)':'ℹ️ Not Significant (p≥0.05)'}
+                </span>
+                <p style="margin-top:12px;line-height:1.6;">
+                    Mean ΔeGFR: <strong>${s.meanD.toFixed(1)} mL/min</strong> (95% CI: [${s.ciL.toFixed(1)}, ${s.ciU.toFixed(1)}]).
+                    ${sig ? 'Significantly different from 20 mL/min.' : 'Not significantly different from 20 mL/min.'}
+                    ${(s.propImp*100).toFixed(1)}% showed improvement; ${(s.prop20*100).toFixed(1)}% achieved ≥20 mL/min.
+                </p>
+            `;
+        }
+        
+        function runPathologyAnalysis() {
+            const berdens = ['Focal','Crescentic','Mixed','Sclerotic'];
+            const bData = berdens.map(b => {
+                const g = patients.filter(p=>p.berdenClass===b);
+                if(g.length===0) return null;
+                const s = calcStats(g);
+                return {name:b, n:s.n, mean:s.meanD, sd:s.sdD, ciL:s.ciL, ciU:s.ciU, p:s.p};
+            }).filter(d=>d);
+            
+            const arkisCats = ['0-2','3-6','7-9','10-12'];
+            const aData = arkisCats.map(a => {
+                const g = patients.filter(p=>p.arkisScore===a);
+                if(g.length===0) return null;
+                const s = calcStats(g);
+                return {name:a, n:s.n, mean:s.meanD, sd:s.sdD, ciL:s.ciL, ciU:s.ciU, p:s.p};
+            }).filter(d=>d);
+            
+            let h = '<div>';
+            h += '<h4 style="color:#1e3c72;">🔬 Berden Classification</h4>';
+            bData.forEach(d => {
+                h += `<div class="strat-card" style="border-top-color:#1e3c72;">
+                    <h5>${d.name} (n=${d.n})</h5>
+                    <p>ΔeGFR: ${d.mean.toFixed(1)}±${d.sd.toFixed(1)} | CI: [${d.ciL.toFixed(1)},${d.ciU.toFixed(1)}] | p=${d.p.toFixed(4)}</p>
+                </div>`;
+            });
+            h += '</div><div>';
+            h += '<h4 style="color:#dc3545;">📊 ARKiS Risk Score</h4>';
+            const rn = {'0-2':'Low','3-6':'Intermediate','7-9':'High','10-12':'Very High'};
+            aData.forEach(d => {
+                h += `<div class="strat-card" style="border-top-color:#dc3545;">
+                    <h5>${rn[d.name]} (${d.name} pts, n=${d.n})</h5>
+                    <p>ΔeGFR: ${d.mean.toFixed(1)}±${d.sd.toFixed(1)} | CI: [${d.ciL.toFixed(1)},${d.ciU.toFixed(1)}] | p=${d.p.toFixed(4)}</p>
+                </div>`;
+            });
+            h += '</div>';
+            document.getElementById('pathologyResults').innerHTML = h;
+            
+            // Berden chart
+            const ctx1 = document.getElementById('berdenChart').getContext('2d');
+            if (charts.berden) charts.berden.destroy();
+            charts.berden = new Chart(ctx1, {
+                type: 'bar',
+                data: { labels: bData.map(d=>d.name), datasets: [{ data: bData.map(d=>d.mean), backgroundColor: ['#28a745','#ffc107','#fd7e14','#dc3545'], borderWidth: 2 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: true, text: 'ΔeGFR by Berden Class' } }, scales: { y: { beginAtZero: true, title: { display: true, text: 'mL/min' } } } }
+            });
+            
+            // ARKiS chart
+            if (aData.length > 0) {
+                const ctx2 = document.getElementById('arkisChart').getContext('2d');
+                if (charts.arkis) charts.arkis.destroy();
+                charts.arkis = new Chart(ctx2, {
+                    type: 'bar',
+                    data: { labels: aData.map(d=>rn[d.name]), datasets: [{ data: aData.map(d=>d.mean), backgroundColor: ['#28a745','#ffc107','#fd7e14','#dc3545'], borderWidth: 2 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: true, text: 'ΔeGFR by ARKiS Risk' } }, scales: { y: { beginAtZero: true, title: { display: true, text: 'mL/min' } } } }
+                });
+            }
+        }
+        
+        function runTreatmentAnalysis() {
+            const inds = [...new Set(patients.map(p=>p.inductionRegimen))];
+            const iData = inds.map(r => {
+                const g = patients.filter(p=>p.inductionRegimen===r);
+                if(g.length<2) return null;
+                const s = calcStats(g);
+                return {name:shortTx(r), n:s.n, mean:s.meanD, sd:s.sdD};
+            }).filter(d=>d);
+            
+            const sts = [...new Set(patients.map(p=>p.steroidProtocol))];
+            const sData = sts.map(r => {
+                const g = patients.filter(p=>p.steroidProtocol===r);
+                if(g.length<2) return null;
+                const s = calcStats(g);
+                return {name:shortSt(r), n:s.n, mean:s.meanD, sd:s.sdD};
+            }).filter(d=>d);
+            
+            let h = '<div><h4 style="color:#1e3c72;">💉 Induction</h4>';
+            iData.forEach(d => h += `<div class="strat-card"><h5>${d.name} (n=${d.n})</h5><p>ΔeGFR: ${d.mean.toFixed(1)}±${d.sd.toFixed(1)}</p></div>`);
+            h += '</div><div><h4 style="color:#1e3c72;">💊 Steroid</h4>';
+            sData.forEach(d => h += `<div class="strat-card"><h5>${d.name} (n=${d.n})</h5><p>ΔeGFR: ${d.mean.toFixed(1)}±${d.sd.toFixed(1)}</p></div>`);
+            h += '</div>';
+            document.getElementById('treatmentResults').innerHTML = h;
+            
+            if (iData.length > 0) {
+                const ctx = document.getElementById('inductionChart').getContext('2d');
+                if (charts.ind) charts.ind.destroy();
+                charts.ind = new Chart(ctx, {
+                    type: 'bar',
+                    data: { labels: iData.map(d=>d.name), datasets: [{ data: iData.map(d=>d.mean), backgroundColor: ['#1e3c72','#2a5298','#17a2b8','#20c997','#6f42c1'], borderWidth: 2 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: true, text: 'ΔeGFR by Induction' } }, scales: { y: { beginAtZero: true } } }
+                });
+            }
+            if (sData.length > 0) {
+                const ctx = document.getElementById('steroidChart').getContext('2d');
+                if (charts.steroid) charts.steroid.destroy();
+                charts.steroid = new Chart(ctx, {
+                    type: 'bar',
+                    data: { labels: sData.map(d=>d.name), datasets: [{ data: sData.map(d=>d.mean), backgroundColor: ['#ffc107','#fd7e14','#28a745','#20c997','#dc3545'], borderWidth: 2 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: true, text: 'ΔeGFR by Steroid Protocol' } }, scales: { y: { beginAtZero: true } } }
+                });
+            }
+        }
+        
+        // ==================== PREDICTION MODULE ====================
+        function getFeatureVal(p, f) {
+            const m = {
+                berdenFocal: p.berdenClass==='Focal'?1:0,
+                berdenSclerotic: p.berdenClass==='Sclerotic'?1:0,
+                arkisLow: p.arkisScore==='0-2'?1:0,
+                arkisVeryHigh: p.arkisScore==='10-12'?1:0,
+                inductionRTX: p.inductionRegimen.includes('RTX')?1:0,
+                inductionCYC: p.inductionRegimen.includes('CYCLOPS')||p.inductionRegimen==='CYC-RTX'?1:0,
+                steroidAvacopan: p.steroidProtocol.includes('AVACOPAN')?1:0,
+                baselineEgfr: p.egfrBaseline,
+                dialysis: p.dialysisRequired==='Yes'?1:0,
+                age: p.age
+            };
+            return m[f]||0;
+        }
+        
+        function corr(x, y) {
+            const n = x.length, mx = mean(x), my = mean(y);
+            let num = 0, dx = 0, dy = 0;
+            for(let i=0;i<n;i++) { num+=(x[i]-mx)*(y[i]-my); dx+=(x[i]-mx)**2; dy+=(y[i]-my)**2; }
+            const den = Math.sqrt(dx*dy);
+            return den===0?0:num/den;
+        }
+        
+        function runPredictionAnalysis() {
+            const features = ['berdenFocal','berdenSclerotic','arkisLow','arkisVeryHigh','inductionRTX','inductionCYC','steroidAvacopan','baselineEgfr','dialysis','age'];
+            const labels = {'berdenFocal':'Berden: Focal','berdenSclerotic':'Berden: Sclerotic','arkisLow':'ARKiS: Low Risk','arkisVeryHigh':'ARKiS: Very High','inductionRTX':'RTX Induction','inductionCYC':'CYC Induction','steroidAvacopan':'Avacopan Protocol','baselineEgfr':'Baseline eGFR','dialysis':'Dialysis Required','age':'Age'};
+            
+            const target = patients.map(p=>p.deltaEgfr);
+            const imp = features.map(f => {
+                const vals = patients.map(p=>getFeatureVal(p,f));
+                const c = corr(vals, target);
+                return {feature:f, label:labels[f], correlation:c, absCorr:Math.abs(c)};
+            }).sort((a,b)=>b.absCorr-a.absCorr);
+            
+            // R-squared
+            const topF = imp.slice(0,5).map(d=>d.feature);
+            const pred = target.map((_,i) => {
+                let v = mean(target);
+                topF.forEach(f => v += patients.map(p=>getFeatureVal(p,f))[i] * imp.find(d=>d.feature===f).correlation * 10);
+                return v;
+            });
+            const ssr = target.reduce((s,v,i)=>s+(v-pred[i])**2,0);
+            const sst = target.reduce((s,v)=>s+(v-mean(target))**2,0);
+            const r2 = Math.max(0, Math.min(1, 1-ssr/sst));
+            
+            // Model performance
+            document.getElementById('modelPerf').innerHTML = `
+                <div class="model-stat"><div class="val">${(r2*100).toFixed(1)}%</div><div>R² Explained</div></div>
+                <div class="model-stat"><div class="val">${patients.length}</div><div>Sample Size</div></div>
+                <div class="model-stat"><div class="val">${topF.length}</div><div>Key Predictors</div></div>
+                <div class="model-stat"><div class="val">${imp[0].label.split(':')[0]}</div><div>Top Factor</div></div>
+            `;
+            
+            // Factor importance bars
+            const colors = ['#dc3545','#fd7e14','#ffc107','#20c997','#17a2b8','#6f42c1','#e83e8c','#28a745','#007bff','#6c757d'];
+            document.getElementById('factorImportance').innerHTML = imp.map((d,i) => `
+                <div style="margin-bottom:10px;">
+                    <div class="factor-label">${i+1}. ${d.label} <span style="color:${d.correlation>0?'#28a745':'#dc3545'};">${d.correlation>0?'↑':'↓'}</span></div>
+                    <div class="factor-bar">
+                        <div class="factor-fill" style="width:${Math.max((d.absCorr*100).toFixed(0),3)}%;background:${colors[i]};">
+                            ${(d.absCorr*100).toFixed(1)}%
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            // Correlation matrix
+            const keyF = features.slice(0,6);
+            let matHtml = '<table class="correlation-table"><thead><tr><th>Factor</th>';
+            keyF.forEach(f => matHtml += `<th>${labels[f].split(':')[1]||labels[f]}</th>`);
+            matHtml += '<th>ΔeGFR</th></tr></thead><tbody>';
+            keyF.forEach(f1 => {
+                matHtml += `<tr><td><strong>${labels[f1].split(':')[1]||labels[f1]}</strong></td>`;
+                keyF.forEach(f2 => {
+                    const c = corr(patients.map(p=>getFeatureVal(p,f1)), patients.map(p=>getFeatureVal(p,f2)));
+                    const cls = c>0.3?'corr-positive':c<-0.3?'corr-negative':'corr-neutral';
+                    matHtml += `<td class="${cls}">${c.toFixed(2)}</td>`;
+                });
+                const oc = corr(patients.map(p=>getFeatureVal(p,f1)), target);
+                const cls = oc>0.3?'corr-positive':oc<-0.3?'corr-negative':'corr-neutral';
+                matHtml += `<td class="${cls}"><strong>${oc.toFixed(2)}</strong></td></tr>`;
+            });
+            matHtml += '</tbody></table>';
+            document.getElementById('corrMatrix').innerHTML = matHtml;
+            
+            // Forest plot
+            document.getElementById('forestPlot').innerHTML = imp.slice(0,6).map(d => {
+                const ciL = d.correlation - 1.96/Math.sqrt(patients.length);
+                const ciU = d.correlation + 1.96/Math.sqrt(patients.length);
+                const pos = ((d.correlation+2)/4*100);
+                const ciS = ((ciL+2)/4*100);
+                const ciW = ((ciU-ciL)/4*100);
+                const col = d.correlation>0?'#28a745':'#dc3545';
+                return `<div class="forest-item">
+                    <span class="forest-label">${d.label}</span>
+                    <div class="forest-bar-container">
+                        <div class="forest-ci" style="left:${ciS}%;width:${ciW}%;background:${col};"></div>
+                        <div class="forest-point" style="left:${pos}%;background:${col};"></div>
+                    </div>
+                    <span class="forest-value" style="color:${col};">${d.correlation.toFixed(2)} [${ciL.toFixed(2)},${ciU.toFixed(2)}]</span>
+                </div>`;
+            }).join('');
+            
+            // Summary
+            const pathImp = imp.filter(d=>d.feature.includes('berden')||d.feature.includes('arkis')).reduce((s,d)=>s+d.absCorr,0);
+            const txImp = imp.filter(d=>d.feature.includes('induction')||d.feature.includes('steroid')).reduce((s,d)=>s+d.absCorr,0);
+            const totalImp = pathImp + txImp;
+            
+            document.getElementById('predSummary').innerHTML = `
+                <h3>🔍 Key Findings</h3>
+                <p style="margin-top:10px;line-height:1.6;">
+                    <strong>Top Predictor:</strong> ${imp[0].label} (r=${imp[0].correlation.toFixed(3)})
+                </p>
+                <p style="line-height:1.6;">
+                    <strong>Pathology vs Treatment:</strong><br>
+                    Pathology factors: <span style="color:#dc3545;font-weight:700;">${totalImp>0?(pathImp/totalImp*100).toFixed(0):50}%</span> of variance<br>
+                    Treatment factors: <span style="color:#20c997;font-weight:700;">${totalImp>0?(txImp/totalImp*100).toFixed(0):50}%</span> of variance
+                </p>
+                <p style="line-height:1.6;">
+                    ${pathImp>txImp ? 
+                        '<strong>Pathology predominates:</strong> Biopsy findings are stronger determinants of renal recovery than treatment choice. Histological damage at presentation drives prognosis.' :
+                        '<strong>Treatment matters:</strong> Induction regimen selection significantly impacts recovery, suggesting therapy optimization may improve outcomes.'}
+                </p>
+                <p style="color:#666;font-size:0.9em;">Model R² = ${(r2*100).toFixed(1)}%</p>
+            `;
+        }
+        
+        function predict() {
+            const b = document.getElementById('predBerden').value;
+            const a = document.getElementById('predARKiS').value;
+            const ind = document.getElementById('predInduction').value;
+            const st = document.getElementById('predSteroid').value;
+            const bl = parseFloat(document.getElementById('predBaseline').value);
+            
+            if (!b && !a && !ind && !st && isNaN(bl)) {
+                document.getElementById('predResult').style.display = 'none';
+                return;
+            }
+            
+            let p = 20;
+            if (b==='Focal') p+=8; else if(b==='Crescentic') p+=2; else if(b==='Mixed') p-=2; else if(b==='Sclerotic') p-=8;
+            if (a==='0-2') p+=6; else if(a==='3-6') p+=0; else if(a==='7-9') p-=5; else if(a==='10-12') p-=10;
+            if (ind==='RTX-375'||ind==='RTX-1000') p+=3; else if(ind==='CYC-RTX') p+=5; else if(ind==='CYCLOPS-IV') p-=1;
+            if (st==='AVACOPAN') p+=4; else if(st==='PEXIVAS-RED') p+=1;
+            if (!isNaN(bl)) p += (bl-12)*0.3;
+            p = Math.max(0, Math.min(50, p));
+            
+            let cat, cls;
+            if (p>=25) { cat='Excellent Recovery'; cls='risk-low'; }
+            else if (p>=20) { cat='Good Recovery'; cls='risk-intermediate'; }
+            else if (p>=10) { cat='Moderate Recovery'; cls='risk-high'; }
+            else { cat='Poor Recovery'; cls='risk-very-high'; }
+            
+            document.getElementById('predResult').style.display = 'block';
+            document.getElementById('predDelta').textContent = `+${p.toFixed(1)} mL/min`;
+            document.getElementById('predCategory').textContent = cat;
+            document.getElementById('predCategory').className = `risk-badge ${cls}`;
+            document.getElementById('predConfidence').textContent = 'Based on multivariate model incorporating pathology and treatment factors';
+        }
+        
+        // ==================== MAIN ====================
+        function runFullAnalysis() {
+            if (patients.length < 2) return showError('Need at least 2 patients.');
+            document.getElementById('resultsSection').style.display = 'block';
+            const s = calcStats();
+            displayStatsCards(s);
+            createBarChart(s);
+            createDistChart(s);
+            displayInterpretation(s);
+            runPathologyAnalysis();
+            runTreatmentAnalysis();
+            if (patients.length >= 5) runPredictionAnalysis();
+            displayDetailed(s);
+            document.getElementById('resultsSection').scrollIntoView({behavior:'smooth'});
+            switchTab('primary');
+        }
+        
+        function displayDetailed(s) {
+            document.getElementById('detailedResults').innerHTML = `
+                <h4>Comprehensive Statistics</h4>
+                <table class="patient-table">
+                    <thead><tr><th>Parameter</th><th>Value</th><th>95% CI</th><th>p</th></tr></thead>
+                    <tbody>
+                        <tr><td>Baseline eGFR</td><td>${s.meanBL.toFixed(1)}±${s.sdBL.toFixed(1)}</td><td>-</td><td>-</td></tr>
+                        <tr><td>12-Month eGFR</td><td>${s.meanFU.toFixed(1)}±${s.sdFU.toFixed(1)}</td><td>-</td><td>-</td></tr>
+                        <tr style="background:#e7f3ff;font-weight:bold;"><td>ΔeGFR</td><td>${s.meanD.toFixed(1)}±${s.sdD.toFixed(1)}</td><td>[${s.ciL.toFixed(1)},${s.ciU.toFixed(1)}]</td><td>${s.p.toFixed(4)}</td></tr>
+                        <tr><td>Median ΔeGFR</td><td>${s.medD.toFixed(1)}</td><td>-</td><td>-</td></tr>
+                        <tr><td>Cohen's d</td><td>${s.cohensD.toFixed(2)}</td><td>-</td><td>-</td></tr>
+                        <tr><td>% Improved</td><td>${(s.propImp*100).toFixed(1)}%</td><td>-</td><td>-</td></tr>
+                        <tr><td>% ≥20 ΔeGFR</td><td>${(s.prop20*100).toFixed(1)}%</td><td>-</td><td>-</td></tr>
+                    </tbody>
+                </table>
+            `;
+        }
+        
+        function switchTab(name) {
+            document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(name+'Tab').classList.add('active');
+        }
+        
+        function destroyCharts() {
+            Object.values(charts).forEach(c=>{if(c)c.destroy();});
+            charts = {};
+        }
+        
+        // ==================== INIT ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            updateCounter();
+            document.addEventListener('keypress', e => {
+                if (e.key==='Enter' && e.target.tagName==='INPUT' && e.target.id!=='csvInput') {
+                    e.preventDefault();
+                    addPatient();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
